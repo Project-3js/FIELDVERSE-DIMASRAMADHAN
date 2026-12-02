@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>FIELDVERSE: Farm Tycoon Simulator</title>
+  <meta name="description" content="FIELDVERSE — game farming tycoon 3D isometrik. Build. Automate. Expand.">
+  <link rel="icon" href="public/assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/styles/main.css">
+  <script type="importmap">
+    { "imports": { "three": "./src/vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Dunia pertanian 3D"></canvas>
+
+    <div id="loading"><div class="loader-title">FIELDVERSE</div><div class="loader-sub">Menyiapkan ladang…</div></div>
+
+    <!-- MENU UTAMA -->
+    <section id="main-menu" hidden>
+      <div class="menu-inner">
+        <h1 class="logo">FIELDVERSE</h1>
+        <div class="logo-sub">Farm Tycoon Simulator</div>
+        <div class="tagline">BUILD. AUTOMATE. EXPAND.</div>
+        <div class="menu-col">
+          <button class="btn primary big" id="btn-continue" data-act="continue">Lanjutkan</button>
+          <button class="btn big" data-act="newgame">Permainan baru</button>
+          <button class="btn" data-act="howto">Cara bermain</button>
+          <button class="btn" data-act="settings">Pengaturan</button>
+        </div>
+        <p class="menu-foot">Progres tersimpan otomatis di browser ini. Tanaman tetap tumbuh saat kamu offline.</p>
+      </div>
+    </section>
+
+    <!-- HUD PERMAINAN -->
+    <div id="hud" hidden>
+      <header id="topbar">
+        <div class="brand">FIELDVERSE</div>
+        <div class="hud-chips">
+          <div class="stat money" title="Saldo · angka kecil = arus kas operasional per menit (tanpa investasi bangunan/riset)"><span class="lbl">Saldo</span><b id="hud-money">F$ 0</b><small id="hud-rate">+F$ 0/mnt</small></div>
+          <div class="stat level" title="Level & pengalaman"><span class="badge" id="hud-level">1</span><div class="mini"><div class="bar"><div class="bar-fill" id="hud-xpbar"></div></div><small id="hud-xp">0 XP</small></div></div>
+          <div class="stat storage" title="Kapasitas gudang (ketuk untuk membuka Gudang)" data-act="panel" data-a="inventory"><span class="lbl">📦 Gudang</span><b id="hud-storage">0/0</b><div class="bar"><div class="bar-fill" id="hud-storagebar"></div></div></div>
+          <div class="stat workers" title="Pekerja / tempat tinggal" data-act="panel" data-a="workers"><span class="lbl">Pekerja</span><b id="hud-workers">0/0</b></div>
+          <div class="stat stage" title="Tahap perusahaan" data-act="panel" data-a="goals"><span class="lbl">Tahap</span><b id="hud-stage">Lahan Kecil</b></div>
+          <div class="stat clock" title="Hari & waktu di Desa Fieldverse (1 hari = 18 menit pada kecepatan 1×)"><span class="lbl" id="hud-day">Hari 1</span><b id="hud-clock">07:00</b></div>
+        </div>
+        <div class="hud-right">
+          <div class="speed" role="group" aria-label="Kecepatan">
+            <button data-act="speed" data-a="0" title="Jeda (Spasi)" aria-label="Jeda">II</button>
+            <button data-act="speed" data-a="1" title="Normal (1)">1×</button>
+            <button data-act="speed" data-a="2" title="Cepat (2)">2×</button>
+            <button data-act="speed" data-a="3" title="Sangat cepat (3)">3×</button>
+          </div>
+          <button class="menu-btn" data-act="pause" title="Menu (Esc)" aria-label="Menu game">☰</button>
+        </div>
+      </header>
+
+      <!-- Navigasi utama: 5 tombol. Fitur lain ada di "Lainnya" (lembar menu) -->
+      <nav id="toolbar" aria-label="Menu utama">
+        <button data-act="tool" data-a="select" class="on" title="Pilih objek (mode normal)"><i>👆</i><span>Pilih</span></button>
+        <button data-act="tool" data-a="build" title="Bangun (B)"><i>🏗️</i><span>Bangun</span></button>
+        <button data-act="tool" data-a="plant" title="Tanam"><i>🌱</i><span>Tanam</span></button>
+        <button data-act="panel" data-a="inventory" title="Gudang"><i>📦</i><span>Gudang</span></button>
+        <button id="more-btn" data-act="moreToggle" title="Menu lainnya" aria-expanded="false" aria-controls="more-sheet"><i>☷</i><span>Lainnya</span></button>
+      </nav>
+      <div id="more-sheet" hidden role="menu" aria-label="Menu lainnya">
+        <div class="more-group"><h5>Pertanian</h5>
+          <button data-act="tool" data-a="harvest"><i>🧺</i><span>Panen</span></button>
+          <button data-act="tool" data-a="remove"><i>🗑️</i><span>Hapus</span></button>
+          <button data-act="panel" data-a="production"><i>🏭</i><span>Produksi</span></button>
+          <button data-act="panel" data-a="workers"><i>👷</i><span>Pekerja</span></button>
+          <button data-act="panel" data-a="research"><i>🔬</i><span>Riset</span></button>
+        </div>
+        <div class="more-group"><h5>Bisnis & dunia</h5>
+          <button data-act="panel" data-a="market"><i>🏪</i><span>Pasar</span></button>
+          <button data-act="panel" data-a="contracts"><i>📜</i><span>Kontrak</span></button>
+          <button data-act="panel" data-a="vehicles"><i>🚚</i><span>Kendaraan</span></button>
+          <button data-act="panel" data-a="village"><i>🏘️</i><span>Desa</span></button>
+          <button data-act="panel" data-a="expansion"><i>🗺️</i><span>Wilayah</span></button>
+        </div>
+        <div class="more-group"><h5>Laporan</h5>
+          <button data-act="panel" data-a="goals"><i>🎯</i><span>Misi</span></button>
+          <button data-act="panel" data-a="efficiency"><i>📊</i><span>Efisiensi</span></button>
+          <button data-act="settings"><i>⚙️</i><span>Pengaturan</span></button>
+          <button data-act="pause"><i>⏸️</i><span>Menu game</span></button>
+        </div>
+      </div>
+
+      <div id="goal-card"></div>
+      <div id="side-top">
+        <div id="minimap-wrap" title="Mini-map: ketuk untuk memindahkan kamera">
+          <canvas id="minimap" aria-label="Mini-map"></canvas>
+          <button id="map-toggle" data-act="mapToggle" aria-label="Perbesar mini-map">⤢</button>
+          <div id="loc-label">📍 Pertanian</div>
+        </div>
+        <div id="alerts"><button id="alerts-btn" data-act="toggleAlerts">✓ Lancar</button><div id="alerts-list" hidden></div></div>
+      </div>
+      <aside id="panel" hidden><div class="panel-head"><h2 id="panel-title"></h2><button class="x help" data-act="panelHelp" aria-label="Bantuan fitur ini" title="Cara memakai fitur ini">?</button><button class="x" data-act="closePanel" aria-label="Tutup panel">✕</button></div><div id="panel-body"></div></aside>
+      <aside id="inspector" hidden></aside>
+      <div id="hint" hidden></div>
+      <div id="build-bar" hidden aria-label="Kontrol bangun">
+        <button class="btn" data-act="buildRotate" title="Putar (R)">⟳ Putar</button>
+        <button class="btn primary" data-act="buildDone" title="Selesai (Esc / klik kanan)">✕ Selesai</button>
+      </div>
+      <div id="tut-pop" role="status" aria-live="polite"></div>
+      <div id="tut-ring" hidden aria-hidden="true"></div>
+      <div class="tut-mark" hidden aria-hidden="true"><i>▼</i><span></span></div>
+      <div class="tut-mark" hidden aria-hidden="true"><i>▼</i><span></span></div>
+      <div class="tut-mark" hidden aria-hidden="true"><i>▼</i><span></span></div>
+      <div id="tut-banner" aria-live="polite"></div>
+      <!-- Tombol kontekstual: Panen muncul saat ada lahan siap panen -->
+      <button id="ctx-harvest" data-act="tool" data-a="harvest" title="Panen (H)" hidden><i>🧺</i><span>Panen</span><b id="ctx-harvest-n"></b></button>
+      <div id="mgr-bar" aria-label="Farm Manager">
+        <button id="mgr-carry" data-act="mgrBag" hidden></button>
+        <button data-act="mgrSelect" title="Pilih & ikuti Farm Manager"><i>🧑‍🌾</i><span>Manajer</span></button>
+        <button id="mgr-follow" data-act="follow" title="Kamera ikuti Manajer (C)"><i>🎥</i><span>Ikuti</span></button>
+        <button id="mgr-veh" data-act="mgrExit" title="Turun dari kendaraan (G)" hidden><i>🚪</i><span>Turun</span></button>
+        <button id="mgr-act" data-act="mgrAct" title="Interaksi (F)"><i>✋</i><span>Aksi</span></button>
+      </div>
+      <div id="joystick" hidden aria-label="Joystick gerak Manajer"><div class="joy-base"><div class="joy-ring"></div><div class="joy-knob"></div></div></div>
+    </div>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="modal" hidden></div>
+    <div id="fps" hidden></div>
+    <noscript><div class="fatal">FIELDVERSE membutuhkan JavaScript.</div></noscript>
+  </div>
+  <!-- Pengaman layar loading: bila game gagal dimuat, tampilkan penyebab & solusinya (bukan loading tanpa akhir) -->
+  <script>
+    (function () {
+      var shown = false;
+      function fail(detail) {
+        if (shown) return; var el = document.getElementById('loading'); if (!el || el.hidden) return; shown = true;
+        var file = location.protocol === 'file:';
+        el.innerHTML = '<div class="fatal"><h2>Game gagal dimuat</h2>' + (file
+          ? '<p>File <b>index.html</b> dibuka langsung (alamat diawali <b>file://</b>). Browser memblokir modul JavaScript dari file lokal.</p><p><b>Solusi:</b> buka folder FIELDVERSE di VS Code, klik kanan <b>index.html</b> → <b>Open with Live Server</b> (alamat menjadi http://127.0.0.1:5500/…). Atau jalankan <code>npx serve</code> / <code>python -m http.server</code> di folder ini.</p>'
+          : '<p>Kemungkinan browser masih memakai file versi lama dari cache.</p><p><b>Solusi:</b> tekan <b>Ctrl+Shift+R</b> (Mac: Cmd+Shift+R) untuk memuat ulang tanpa cache. Di HP: hapus cache/data situs atau buka di tab penyamaran.</p>')
+          + (detail ? '<p style="opacity:.7;font-size:12px">Detail: ' + String(detail).replace(/</g, '&lt;') + '</p>' : '')
+          + '<button class="btn primary" onclick="location.reload()">Muat ulang</button></div>';
+      }
+      window.__fvFail = fail;
+      window.addEventListener('error', function (e) {
+        var t = e.target; if (t && t !== window && t.tagName !== 'SCRIPT') return; // abaikan gambar/ikon yang gagal
+        fail(e.message || (t && t.src ? 'Gagal memuat ' + t.src : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { fail(e.reason && e.reason.message); });
+      setTimeout(function () { fail('Waktu muat habis (20 detik).'); }, 20000);
+    })();
+  </script>
+  <script type="module" src="src/main.js" onerror="window.__fvFail && window.__fvFail('Gagal memuat src/main.js')"></script>
+</body>
+</html>
